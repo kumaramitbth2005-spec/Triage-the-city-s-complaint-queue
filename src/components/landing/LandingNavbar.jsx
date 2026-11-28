@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Layers, ArrowRight, UserCircle, Sun, Moon, 
@@ -54,8 +54,8 @@ export function LandingNavbar() {
       >
         <div className={`max-w-7xl mx-auto flex items-center justify-between rounded-2xl px-4 sm:px-6 py-3 transition-all duration-300 ${
           scrolled
-            ? 'bg-white/90 dark:bg-[#151C28]/95 backdrop-blur-xl border border-stone-200/80 dark:border-[#303B4D] shadow-lg shadow-stone-900/5 dark:shadow-black/60'
-            : 'bg-white/80 dark:bg-[#151C28]/90 backdrop-blur-md border border-stone-200/60 dark:border-[#303B4D] shadow-xs'
+            ? 'bg-white/90 dark:bg-[#111827]/90 backdrop-blur-xl border border-stone-200/80 dark:border-[#2A3548] shadow-lg shadow-stone-900/5 dark:shadow-black/60'
+            : 'bg-white/70 dark:bg-[#111827]/80 backdrop-blur-md border border-stone-200/60 dark:border-[#2A3548] shadow-xs'
         }`}>
           {/* Brand */}
           <Link to="/" className="flex items-center gap-3 group">
@@ -64,9 +64,9 @@ export function LandingNavbar() {
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="text-base font-black tracking-tight text-slate-900 dark:text-white leading-tight">Smart City</span>
+                <span className="text-base font-black tracking-tight text-slate-900 dark:text-white leading-tight">Nexus AI</span>
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">
-                  CIVIC OS
+                  CIVIC v2.0
                 </span>
               </div>
               <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium hidden sm:block">City Complaint Triage & SLA System</span>
