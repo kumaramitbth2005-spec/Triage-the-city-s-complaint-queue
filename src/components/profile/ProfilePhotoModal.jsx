@@ -208,40 +208,49 @@ export function ProfilePhotoModal({
     setErrorMsg('');
 
     try {
+      // Load image into HTMLImageElement
+      // NOTE: Do NOT set crossOrigin on a data URL — it causes a SecurityError taint
       const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.src = imageSrc;
 
       await new Promise((resolve, reject) => {
         img.onload = resolve;
-        img.onerror = reject;
+        img.onerror = () => reject(new Error('Failed to load the selected image. Please try selecting it again.'));
+        img.src = imageSrc; // imageSrc is always a data URL (from FileReader/canvas)
       });
 
-      const outputSize = 400; // Crisp output dimensions
+      if (!img.width || !img.height) {
+        throw new Error('The selected image appears to be empty or corrupted. Please choose another photo.');
+      }
+
+      const outputSize = 400; // px — good resolution for a profile picture
       const canvas = document.createElement('canvas');
       canvas.width = outputSize;
       canvas.height = outputSize;
       const ctx = canvas.getContext('2d');
 
+      if (!ctx) {
+        throw new Error('Your browser does not support canvas rendering. Please try a different browser.');
+      }
+
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
 
-      // Fill white background
+      // Fill white background (prevents transparent PNG edges)
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, outputSize, outputSize);
 
-      // Coordinate transformation around canvas center
+      // Apply rotation, zoom and pan transforms around canvas center
       ctx.save();
       ctx.translate(outputSize / 2, outputSize / 2);
       ctx.rotate((rotation * Math.PI) / 180);
       ctx.scale(zoom, zoom);
 
-      // Scale base image to fit canvas container
+      // Scale base image to cover the full canvas
       const baseScale = Math.max(outputSize / img.width, outputSize / img.height);
       const drawWidth = img.width * baseScale;
       const drawHeight = img.height * baseScale;
 
-      // Adjust offset according to rotation
+      // Rotate the pan offset to match image rotation
       const rad = (-rotation * Math.PI) / 180;
       const rotatedOffsetX = offset.x * Math.cos(rad) - offset.y * Math.sin(rad);
       const rotatedOffsetY = offset.x * Math.sin(rad) + offset.y * Math.cos(rad);
@@ -255,12 +264,28 @@ export function ProfilePhotoModal({
       );
       ctx.restore();
 
-      const croppedDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      // Convert canvas to JPEG data URL (quality 0.88 ≈ ~150-250 KB for 400×400)
+      const croppedDataUrl = canvas.toDataURL('image/jpeg', 0.88);
+
+      // Basic sanity check — an empty canvas produces a very short string
+      if (!croppedDataUrl || croppedDataUrl.length < 1000) {
+        throw new Error('Cropped image is empty or could not be generated. Please try again.');
+      }
+
+      // Hand off to parent (ProfileSettings.handleSavePhoto) which calls the API
       await onSave(croppedDataUrl);
+
+      // Only close after onSave resolves successfully
       onClose();
+
     } catch (err) {
-      console.error('Error generating cropped avatar:', err);
-      setErrorMsg('Failed to process and save avatar. Please try again.');
+      console.error('[ProfilePhotoModal] Save crop error:', err);
+      // Show specific error message if available, otherwise a generic one
+      setErrorMsg(
+        err?.message && err.message !== '[object Object]'
+          ? err.message
+          : 'Failed to save profile picture. Please try again.'
+      );
     } finally {
       setLoading(false);
     }
@@ -597,10 +622,19 @@ export function ProfilePhotoModal({
                 <Button 
                   onClick={handleSaveCrop}
                   disabled={loading}
-                  className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5 shadow-sm"
+                  className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5 shadow-sm min-w-[110px]"
                 >
-                  {loading ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
-                  Save Photo
+                  {loading ? (
+                    <>
+                      <Loader2 size={15} className="animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Check size={15} />
+                      Save Photo
+                    </>
+                  )}
                 </Button>
               </div>
             </div>

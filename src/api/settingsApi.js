@@ -14,6 +14,9 @@ export const settingsApi = {
 export const profileApi = {
   get: () => apiClient.get('/profile'),
   update: (data) => apiClient.put('/profile', data),
+  // Dedicated avatar upload — uses longer timeout since base64 payload can be large
+  uploadAvatar: (avatarDataUrl) =>
+    apiClient.put('/profile', { avatar: avatarDataUrl }, { timeout: 60000 }),
   deleteAvatar: () => apiClient.delete('/profile/avatar'),
 };
 

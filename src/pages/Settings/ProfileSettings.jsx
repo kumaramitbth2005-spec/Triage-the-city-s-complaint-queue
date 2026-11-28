@@ -165,9 +165,28 @@ export function ProfileSettings() {
   // Profile Picture Upload Handler
   const handleSavePhoto = async (croppedDataUrl) => {
     try {
-      const res = await profileApi.update({ avatar: croppedDataUrl });
+      // Validate the data URL before sending
+      if (!croppedDataUrl || !croppedDataUrl.startsWith('data:image/')) {
+        throw new Error('Invalid image data. Please try selecting the photo again.');
+      }
+
+      // Rough size check: base64 string should be < 10MB
+      const estimatedBytes = (croppedDataUrl.length * 3) / 4;
+      if (estimatedBytes > 10 * 1024 * 1024) {
+        throw new Error('The processed image is too large. Please try with a smaller photo.');
+      }
+
+      // Use dedicated avatar upload with extended timeout
+      const res = await profileApi.uploadAvatar(croppedDataUrl);
+
+      if (!res.data?.success) {
+        throw new Error(res.data?.message || 'Server did not confirm the save. Please try again.');
+      }
+
       const updatedUser = res.data?.data;
+      // Prefer the URL returned by the server; fall back to the local data URL
       const finalAvatar = updatedUser?.avatar || croppedDataUrl;
+
       dispatch({
         type: 'UPDATE_PROFILE',
         payload: { avatar: finalAvatar }
@@ -177,9 +196,12 @@ export function ProfileSettings() {
       setTimeout(() => setSuccessMessage(''), 3500);
       if (refreshProfile) refreshProfile();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.response?.data?.message || 'Failed to upload profile picture.';
+      console.error('[ProfileSettings] Avatar upload error:', err);
+      const serverMsg = err.response?.data?.error?.message || err.response?.data?.message;
+      const msg = serverMsg || err.message || 'Failed to upload profile picture. Please try again.';
       setErrorMessage(msg);
-      throw err;
+      // Re-throw so ProfilePhotoModal keeps the cropper open for retry
+      throw new Error(msg);
     }
   };
 

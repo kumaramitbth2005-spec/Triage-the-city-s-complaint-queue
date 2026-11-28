@@ -21,6 +21,14 @@ exports.updateProfile = async (req, res, next) => {
   try {
     const { name, username, phone, bio, avatar, zone, department } = req.body;
 
+    // Log avatar update attempts for debugging (never log the full data URL)
+    if (avatar !== undefined) {
+      const avatarType = typeof avatar === 'string'
+        ? (avatar.startsWith('data:image/') ? `data-uri(~${Math.round(avatar.length / 1024)}KB)` : 'url')
+        : typeof avatar;
+      console.log(`📸 Avatar update requested by user ${req.user._id} — type: ${avatarType}`);
+    }
+
     // Validation
     if (name !== undefined && (!name || !name.trim())) {
       return res.status(400).json({
@@ -64,11 +72,12 @@ exports.updateProfile = async (req, res, next) => {
               error: { code: 'INVALID_IMAGE_FORMAT', message: 'Profile picture must be a JPG, PNG, or WEBP image' }
             });
           }
-          // Check size (approx 5MB base64 limit)
-          if (avatar.length > 7 * 1024 * 1024) {
+          // Approx decoded size: base64 length × 0.75 ≈ bytes
+          const approxBytes = Math.round(avatar.length * 0.75);
+          if (approxBytes > 10 * 1024 * 1024) {
             return res.status(400).json({
               success: false,
-              error: { code: 'FILE_TOO_LARGE', message: 'Profile picture size must not exceed 5MB' }
+              error: { code: 'FILE_TOO_LARGE', message: 'Profile picture size must not exceed 10MB. Please reduce the image size or zoom in more before saving.' }
             });
           }
         } else if (!isHttpUrl) {
