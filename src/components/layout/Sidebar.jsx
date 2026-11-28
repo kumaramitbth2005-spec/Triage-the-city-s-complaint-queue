@@ -13,8 +13,6 @@ import {
   PlusCircle,
   Map,
   LineChart,
-  Building2,
-  Users,
   ChevronDown,
   Palette,
   Globe,
@@ -37,11 +35,6 @@ const navItems = [
   { key: 'analytics', name: 'Analytics', path: '/dashboard/analytics', icon: LineChart },
   { key: 'reports', name: 'Reports', path: '/dashboard/reports', icon: BarChart3 },
   { key: 'dataImport', name: 'Data Import', path: '/dashboard/import', icon: Database },
-];
-
-const adminNavItems = [
-  { key: 'departments', name: 'Departments', path: '/dashboard/departments', icon: Building2 },
-  { key: 'users', name: 'Users', path: '/dashboard/users', icon: Users },
 ];
 
 export const settingsSubItems = [
@@ -129,27 +122,6 @@ function SidebarNav({ isMobile, onClose }) {
             <span className="truncate">{t(item.key, item.name)}</span>
           </NavLink>
         ))}
-
-        {/* Administration Section */}
-        <div className="pt-4 pb-1">
-          <div className="text-[10px] font-semibold text-gray-400 dark:text-slate-500 uppercase tracking-wider px-3 mb-1.5">{t('admin', 'Admin')}</div>
-          {adminNavItems.map((item) => (
-            <NavLink
-              key={item.name}
-              to={item.path}
-              onClick={onClose}
-              className={({ isActive }) => cn(
-                "flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors duration-150 ease-in-out",
-                isActive 
-                  ? "text-blue-600 dark:text-blue-400 font-semibold bg-blue-50/70 dark:bg-blue-900/30" 
-                  : "text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-blue-400"
-              )}
-            >
-              <item.icon size={18} className="shrink-0" />
-              <span className="truncate">{t(item.key, item.name)}</span>
-            </NavLink>
-          ))}
-        </div>
 
         {/* Expandable Settings Section */}
         <div className="pt-4 pb-2">
