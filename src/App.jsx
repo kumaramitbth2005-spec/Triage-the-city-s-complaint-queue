@@ -11,6 +11,7 @@ import { AppProvider } from './context/AppContext';
 import { SettingsProvider } from './context/SettingsContext';
 import { SettingsLayout } from './pages/Settings/SettingsLayout';
 import { NewComplaint } from './pages/NewComplaint';
+import { LandingPage } from './pages/LandingPage';
 import { ComplaintDetail } from './pages/ComplaintDetail';
 import { MapView } from './pages/MapView';
 import { Analytics } from './pages/Analytics';
@@ -33,10 +34,8 @@ export default function App() {
             <AppProvider>
               <BrowserRouter>
                 <Routes>
-                  {/* Root → redirect directly to login */}
-                  <Route path="/" element={<Navigate to="/login" replace />} />
-
-                  {/* Citizen Routes */}
+                  {/* Public Landing & Citizen Routes */}
+                  <Route path="/" element={<LandingPage />} />
                   <Route path="/report" element={<CitizenPortal />} />
                   <Route path="/track" element={<TrackComplaint />} />
 
@@ -80,7 +79,7 @@ export default function App() {
                   <Route path="/settings" element={<Navigate to="/dashboard/settings" replace />} />
                   <Route path="/settings/*" element={<Navigate to="/dashboard/settings" replace />} />
                   <Route path="/new-complaint" element={<Navigate to="/dashboard/new-complaint" replace />} />
-                  <Route path="*" element={<Navigate to="/login" replace />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
               </BrowserRouter>
             </AppProvider>
