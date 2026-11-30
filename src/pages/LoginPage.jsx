@@ -189,13 +189,13 @@ export function LoginPage({ defaultMode = 'login' }) {
         const check = setInterval(() => {
           attempts++;
           if (window.google?.accounts?.id) { clearInterval(check); resolve(window.google); }
-          else if (attempts > 30) { clearInterval(check); reject(new Error('Google SDK did not load')); }
+          else if (attempts > 30) { clearInterval(check); reject(new Error('Google Sign-In SDK did not load. Check your internet connection and try again.')); }
         }, 200);
       });
 
       const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
       if (!clientId || clientId === 'your_google_client_id_here') {
-        setErrorMessage('Google Sign-In is not configured yet. Please add VITE_GOOGLE_CLIENT_ID to your .env file.');
+        setErrorMessage('Google Sign-In is not configured. Please contact the administrator.');
         setSocialLoading(null);
         return;
       }
@@ -207,7 +207,7 @@ export function LoginPage({ defaultMode = 'login' }) {
         client_id: clientId,
         callback: async (response) => {
           if (!response.credential) {
-            setErrorMessage('Google sign-in was cancelled or failed.');
+            setErrorMessage('Google sign-in was cancelled or failed. Please try again.');
             setSocialLoading(null);
             return;
           }
@@ -218,27 +218,39 @@ export function LoginPage({ defaultMode = 'login' }) {
               await handleSocialSuccess(res.data);
             } else {
               setErrorMessage('Google authentication failed. Please try again.');
+              setSocialLoading(null);
             }
           } catch (apiErr) {
             setErrorMessage(apiErr.response?.data?.error?.message || 'Google authentication failed. Please try again.');
-          } finally {
             setSocialLoading(null);
           }
         },
         auto_select: false,
         cancel_on_tap_outside: true,
+        use_fedcm_for_prompt: false,
       });
 
-      // Show the Google One-Tap prompt
+      // Try One-Tap first, fall back to renderButton popup
+      let promptHandled = false;
       google.accounts.id.prompt((notification) => {
         if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          // One-tap was blocked → fall back to popup button
-          google.accounts.id.renderButton(
-            document.getElementById('google-signin-btn-hidden'),
-            { theme: 'outline', size: 'large', type: 'standard' }
-          );
-          document.getElementById('google-signin-btn-hidden')?.querySelector('div[role="button"]')?.click();
-          setSocialLoading(null);
+          if (!promptHandled) {
+            promptHandled = true;
+            // Render a hidden button and programmatically click it to open the popup
+            const container = document.getElementById('google-signin-btn-hidden');
+            if (container) {
+              container.style.display = 'block';
+              google.accounts.id.renderButton(container, {
+                theme: 'outline', size: 'large', type: 'standard', width: 320
+              });
+              setTimeout(() => {
+                const btn = container.querySelector('div[role="button"]');
+                if (btn) btn.click();
+                container.style.display = 'none';
+              }, 100);
+            }
+            setSocialLoading(null);
+          }
         }
       });
 
@@ -256,8 +268,8 @@ export function LoginPage({ defaultMode = 'login' }) {
     try {
       const appId = import.meta.env.VITE_FACEBOOK_APP_ID;
       if (!appId || appId === 'your_facebook_app_id_here') {
-        setErrorMessage('Facebook Login is not configured. Please add VITE_FACEBOOK_APP_ID to your .env file.');
         setSocialLoading(null);
+        setSocialNotice('Facebook Login is coming soon. For now, please use Google Sign-In or register with your email.');
         return;
       }
 
@@ -357,6 +369,12 @@ export function LoginPage({ defaultMode = 'login' }) {
       const code = errData?.code;
       const message = errData?.message || err.response?.data?.message || 'Authentication failed. Please verify your credentials.';
 
+      // DB waking up (Atlas free tier cold start)
+      if (code === 'DB_UNAVAILABLE' || err.response?.status === 503) {
+        setErrorMessage('⏳ Server is waking up — please wait 10–15 seconds and try again.');
+        return;
+      }
+
       if (code === 'EMAIL_NOT_VERIFIED' || err.response?.data?.requiresVerification) {
         const cleanEmail = formData.email.trim();
         setPendingEmail(cleanEmail);
@@ -366,6 +384,8 @@ export function LoginPage({ defaultMode = 'login' }) {
         setTimeout(() => {
           otpInputRefs.current[0]?.focus();
         }, 150);
+      } else if (!err.response) {
+        setErrorMessage('Cannot connect to server. Please check your internet connection and try again.');
       } else {
         setErrorMessage(message);
       }
@@ -450,8 +470,12 @@ export function LoginPage({ defaultMode = 'login' }) {
         return;
       }
 
-      if (code === 'EMAIL_SERVICE_ERROR' || err.response?.status === 503) {
+      if (code === 'DB_UNAVAILABLE') {
+        setErrorMessage('⏳ Server is waking up — please wait 10–15 seconds and try again.');
+      } else if (code === 'EMAIL_SERVICE_ERROR' || err.response?.status === 503) {
         setErrorMessage('Unable to dispatch a verification code to this address. Please check the email and try again.');
+      } else if (!err.response) {
+        setErrorMessage('Cannot connect to server. Please check your internet connection and try again.');
       } else {
         const msg = errData?.message || err.response?.data?.message || 'Registration failed. Please try again.';
         setErrorMessage(msg);
@@ -1004,6 +1028,7 @@ export function LoginPage({ defaultMode = 'login' }) {
                   <FacebookIcon className="w-4 h-4 shrink-0" />
                 )}
                 <span>Continue with Facebook</span>
+                <span className="ml-auto text-[9px] font-bold text-blue-400/60 uppercase tracking-wide">Coming Soon</span>
               </button>
             </div>
 

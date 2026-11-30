@@ -1,0 +1,269 @@
+{
+  "users": [
+    {
+      "_id": "600000000000000000000001",
+      "name": "Admin User",
+      "username": "admin",
+      "email": "admin@city.gov",
+      "passwordHash": "$2b$08$sPoLtXAWuaGD2NPXv9E6Fe9v5pmrJez5u81yueMuKqe61A1wvLF0q",
+      "role": "admin",
+      "zone": "Zone 1 - Central",
+      "department": "General Administration",
+      "language": "English",
+      "theme": "light",
+      "emailVerified": true,
+      "emailVerifiedAt": "2026-11-12T03:26:28.288Z",
+      "createdAt": "2026-11-12T03:26:28.288Z",
+      "updatedAt": "2026-11-12T03:26:28.288Z"
+    },
+    {
+      "_id": "600000000000000000000002",
+      "name": "Operator One",
+      "username": "operator",
+      "email": "operator@city.gov",
+      "passwordHash": "$2b$08$jW121I0P.GEbtKsGmcgauOmHd9m33NvNDQ7qr5cqd5SneVpHHtwLO",
+      "role": "operator",
+      "zone": "Zone 2 - North",
+      "department": "Public Works & Sanitation",
+      "language": "English",
+      "theme": "light",
+      "emailVerified": true,
+      "emailVerifiedAt": "2026-11-12T03:26:28.304Z",
+      "createdAt": "2026-11-12T03:26:28.304Z",
+      "updatedAt": "2026-11-12T03:26:28.304Z",
+      "lastLogin": 1794454166932
+    },
+    {
+      "_id": "res_1794454054205_tw9y6u",
+      "id": "res_1794454054205_tw9y6u",
+      "name": "Amit Kumar",
+      "username": "amit_kumar",
+      "email": "amit_resilient_test_1794454054170@gmail.com",
+      "passwordHash": "$2b$08$2tWLeriEKHgWvmF.4eIbneGFoTPu5Eh.sJF2riCtIXg/otjFxogBm",
+      "role": "operator",
+      "language": "English",
+      "theme": "light",
+      "emailVerified": false,
+      "verificationOtpHash": "$2b$08$5SPgPWMW/LhKZ8gxJ/KodOOsE/7FnrvK9LfL5.aVr149dtBIu1Bi2",
+      "verificationOtpExpiresAt": "2026-11-12T03:37:34.205Z",
+      "verificationOtpAttempts": 0,
+      "verificationLastSentAt": "2026-11-12T03:27:34.205Z",
+      "authProvider": "local",
+      "createdAt": "2026-11-12T03:27:34.205Z",
+      "updatedAt": "2026-11-12T03:27:34.205Z"
+    },
+    {
+      "_id": "res_1794454068896_jdlquv",
+      "id": "res_1794454068896_jdlquv",
+      "name": "Amit Kumar",
+      "username": "amit_kumar",
+      "email": "amit_resilient_1794454068864@gmail.com",
+      "passwordHash": "$2b$08$1tBn/UNrWnR8x2Dk7qFHw.j6.W95uL44BztVSaUELGk87dBBbscGK",
+      "role": "operator",
+      "language": "English",
+      "theme": "light",
+      "emailVerified": false,
+      "verificationOtpHash": "$2b$08$NPUIYaFcnRuAStxGy4fAhu1Jezr4L/nF1q8x5Egr13VuCFAFwevRK",
+      "verificationOtpExpiresAt": "2026-11-12T03:37:48.895Z",
+      "verificationOtpAttempts": 0,
+      "verificationLastSentAt": "2026-11-12T03:27:48.895Z",
+      "authProvider": "local",
+      "createdAt": "2026-11-12T03:27:48.896Z",
+      "updatedAt": "2026-11-12T03:27:48.896Z"
+    },
+    {
+      "_id": "res_1794454131414_9hatbg",
+      "id": "res_1794454131414_9hatbg",
+      "name": "Amit Kumar",
+      "username": "amit_kumar",
+      "email": "amit_resilient_1794454131379@gmail.com",
+      "passwordHash": "$2b$08$EuOEM1dUetVc7Aw4E2wQau5eU7FENmrUp0..9mhKuDz/lvFpYr1QS",
+      "role": "operator",
+      "language": "English",
+      "theme": "light",
+      "emailVerified": true,
+      "emailVerifiedAt": "2026-11-12T03:28:51.440Z",
+      "verificationOtpAttempts": 0,
+      "authProvider": "local",
+      "createdAt": "2026-11-12T03:28:51.414Z",
+      "updatedAt": "2026-11-12T03:28:51.414Z",
+      "lastLogin": 1794454131462
+    },
+    {
+      "_id": "56527b5c1ddd8fccc150cbeb",
+      "id": "56527b5c1ddd8fccc150cbeb",
+      "name": "Amit Kumar",
+      "username": "amit_kumar",
+      "email": "amit_resilient_1794454166942@gmail.com",
+      "passwordHash": "$2b$08$o1b1N576fqPr9wbmpcIJW..BXGHoyDapQjetZiPssO7FNHvX0KbVm",
+      "role": "operator",
+      "language": "English",
+      "theme": "light",
+      "emailVerified": true,
+      "emailVerifiedAt": "2026-11-12T03:29:27.005Z",
+      "verificationOtpAttempts": 0,
+      "authProvider": "local",
+      "createdAt": "2026-11-12T03:29:26.975Z",
+      "updatedAt": "2026-11-12T03:29:26.975Z",
+      "lastLogin": 1794454167028
+    }
+  ],
+  "complaints": [
+    {
+      "_id": "600000000000000000000101",
+      "complaintId": "CMP-2026-100001",
+      "originalText": "Garbage has not been collected for three days near the main market.",
+      "normalizedText": "Garbage has not been collected for three days near the main market.",
+      "department": "Sanitation Department",
+      "category": "Garbage Collection",
+      "urgency": "HIGH",
+      "urgencyScore": 0.78,
+      "location": {
+        "locality": "Arera Colony",
+        "ward": "42",
+        "city": "Bhopal",
+        "coordinates": [
+          77.4343,
+          23.2156
+        ]
+      },
+      "status": "AI_TRIAGED",
+      "statusHistory": [
+        {
+          "status": "RECEIVED",
+          "timestamp": "2026-11-12T00:26:28.304Z"
+        },
+        {
+          "status": "AI_TRIAGED",
+          "timestamp": "2026-11-12T01:26:28.304Z"
+        }
+      ],
+      "createdAt": "2026-11-12T00:26:28.304Z"
+    },
+    {
+      "_id": "600000000000000000000102",
+      "complaintId": "CMP-2026-100002",
+      "originalText": "3 din se kachra nahi utha hai MP Nagar ke paas.",
+      "normalizedText": "3 din se kachra nahi utha hai MP Nagar ke paas.",
+      "department": "Sanitation Department",
+      "category": "Garbage Collection",
+      "urgency": "HIGH",
+      "urgencyScore": 0.75,
+      "location": {
+        "locality": "MP Nagar",
+        "ward": "55",
+        "city": "Bhopal",
+        "coordinates": [
+          77.432,
+          23.233
+        ]
+      },
+      "status": "AI_TRIAGED",
+      "statusHistory": [
+        {
+          "status": "RECEIVED",
+          "timestamp": "2026-11-11T21:26:28.304Z"
+        },
+        {
+          "status": "AI_TRIAGED",
+          "timestamp": "2026-11-11T22:26:28.304Z"
+        }
+      ],
+      "createdAt": "2026-11-11T21:26:28.304Z"
+    },
+    {
+      "_id": "600000000000000000000103",
+      "complaintId": "CMP-2026-100003",
+      "originalText": "Massive pothole on the main road causing accidents near Kolar.",
+      "normalizedText": "Massive pothole on the main road causing accidents near Kolar.",
+      "department": "Roads & Infrastructure",
+      "category": "Pothole",
+      "urgency": "CRITICAL",
+      "urgencyScore": 0.95,
+      "location": {
+        "locality": "Kolar",
+        "ward": "31",
+        "city": "Bhopal",
+        "coordinates": [
+          77.419,
+          23.176
+        ]
+      },
+      "status": "AWAITING_REVIEW",
+      "statusHistory": [
+        {
+          "status": "RECEIVED",
+          "timestamp": "2026-11-12T01:26:28.304Z"
+        },
+        {
+          "status": "AI_TRIAGED",
+          "timestamp": "2026-11-12T02:26:28.304Z"
+        }
+      ],
+      "createdAt": "2026-11-12T01:26:28.304Z"
+    },
+    {
+      "_id": "600000000000000000000104",
+      "complaintId": "CMP-2026-100004",
+      "originalText": "Street light is not working since last week in Saket Nagar.",
+      "normalizedText": "Street light is not working since last week in Saket Nagar.",
+      "department": "Street Lighting",
+      "category": "Light Failure",
+      "urgency": "LOW",
+      "urgencyScore": 0.3,
+      "location": {
+        "locality": "Saket Nagar",
+        "ward": "21",
+        "city": "Bhopal",
+        "coordinates": [
+          77.447,
+          23.213
+        ]
+      },
+      "status": "RESOLVED",
+      "resolvedAt": "2026-11-11T23:26:28.304Z",
+      "statusHistory": [
+        {
+          "status": "RECEIVED",
+          "timestamp": "2026-11-10T03:26:28.304Z"
+        },
+        {
+          "status": "RESOLVED",
+          "timestamp": "2026-11-11T23:26:28.304Z"
+        }
+      ],
+      "createdAt": "2026-11-10T03:26:28.304Z"
+    },
+    {
+      "_id": "600000000000000000000105",
+      "complaintId": "CMP-2026-100005",
+      "originalText": "Paani ki line toot gayi hai, poora rasta paani se bhar gaya hai Bairagarh mein.",
+      "normalizedText": "Paani ki line toot gayi hai, poora rasta paani se bhar gaya hai Bairagarh mein.",
+      "department": "Water Supply Department",
+      "category": "Water Leakage",
+      "urgency": "HIGH",
+      "urgencyScore": 0.8,
+      "location": {
+        "locality": "Bairagarh",
+        "ward": "1",
+        "city": "Bhopal",
+        "coordinates": [
+          77.342,
+          23.275
+        ]
+      },
+      "status": "ASSIGNED",
+      "statusHistory": [
+        {
+          "status": "RECEIVED",
+          "timestamp": "2026-11-11T03:26:28.304Z"
+        },
+        {
+          "status": "ASSIGNED",
+          "timestamp": "2026-11-11T19:26:28.304Z"
+        }
+      ],
+      "createdAt": "2026-11-11T03:26:28.304Z"
+    }
+  ]
+}

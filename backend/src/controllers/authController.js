@@ -18,6 +18,7 @@ const crypto = require('crypto');
 const axios = require('axios');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const UserSettings = require('../models/UserSettings');
 const Activity = require('../models/Activity');
@@ -28,6 +29,23 @@ const JWT_SECRET = () => process.env.JWT_SECRET || 'supersecretjwtkey_change_in_
 const OTP_EXPIRY_MINUTES = () => parseInt(process.env.OTP_EXPIRY_MINUTES || '10', 10);
 const OTP_RESEND_COOLDOWN_SECONDS = () => parseInt(process.env.OTP_RESEND_COOLDOWN_SECONDS || '60', 10);
 const MAX_OTP_ATTEMPTS = 5;
+
+// Check if MongoDB is connected; returns error response if not
+const ensureDbReady = (res) => {
+  const state = mongoose.connection.readyState;
+  // 1 = connected, 2 = connecting
+  if (state !== 1 && state !== 2) {
+    res.status(503).json({
+      success: false,
+      error: {
+        code: 'DB_UNAVAILABLE',
+        message: 'The database is temporarily unavailable. Please wait a moment and try again.'
+      }
+    });
+    return false;
+  }
+  return true;
+};
 
 // Generate JWT token
 const generateToken = (id) => {
@@ -133,6 +151,9 @@ exports.sendVerificationCode = async (req, res, next) => {
 // ─── REGISTER ────────────────────────────────────────────────────────────────
 exports.register = async (req, res, next) => {
   try {
+    // Guard: respond immediately if DB is not yet connected (Atlas cold start)
+    if (!ensureDbReady(res)) return;
+
     const { name, email, password, role } = req.body;
 
     // Validation
@@ -261,6 +282,8 @@ exports.register = async (req, res, next) => {
 // ─── VERIFY EMAIL / OTP ───────────────────────────────────────────────────────
 exports.verifyEmail = async (req, res, next) => {
   try {
+    if (!ensureDbReady(res)) return;
+
     const { email, otp } = req.body;
 
     if (!email || !otp) {
@@ -495,6 +518,9 @@ exports.resendVerification = async (req, res, next) => {
 // ─── LOGIN ────────────────────────────────────────────────────────────────────
 exports.login = async (req, res, next) => {
   try {
+    // Guard: respond immediately if DB is not yet connected (Atlas cold start)
+    if (!ensureDbReady(res)) return;
+
     const { email, password } = req.body;
 
     if (!email || !password) {

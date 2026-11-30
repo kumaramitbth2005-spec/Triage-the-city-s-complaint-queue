@@ -215,7 +215,9 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onSuccess })
       const code = errData?.code;
       const message = errData?.message || err.response?.data?.message || 'Authentication failed. Please check your credentials.';
 
-      if (code === 'EMAIL_NOT_VERIFIED' || err.response?.data?.requiresVerification) {
+      if (code === 'DB_UNAVAILABLE') {
+        setLoginError('⏳ Server is waking up — please wait 10–15 seconds and try again.');
+      } else if (code === 'EMAIL_NOT_VERIFIED' || err.response?.data?.requiresVerification) {
         const cleanEmail = formData.email.trim();
         setPendingEmail(cleanEmail);
         setMode('verify');
@@ -225,6 +227,8 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onSuccess })
           if (otpInputRefs.current[0]) otpInputRefs.current[0].focus();
         }, 150);
         return;
+      } else if (!err.response) {
+        setLoginError('Cannot connect to server. Please check your internet connection.');
       } else {
         setLoginError(message);
       }
@@ -302,8 +306,12 @@ export function AuthModal({ isOpen, onClose, initialMode = 'login', onSuccess })
       }
 
       // Show a user-friendly message — never expose raw backend/SMTP error strings
-      if (code === 'EMAIL_SERVICE_ERROR' || err.response?.status === 503) {
+      if (code === 'DB_UNAVAILABLE') {
+        setRegisterError('⏳ Server is waking up — please wait 10–15 seconds and try again.');
+      } else if (code === 'EMAIL_SERVICE_ERROR' || err.response?.status === 503) {
         setRegisterError('Unable to send OTP to this email. Please check the address and try again, or use a different email.');
+      } else if (!err.response) {
+        setRegisterError('Cannot connect to server. Please check your internet connection and try again.');
       } else {
         const message = errData?.message || err.response?.data?.message || "We couldn't send the verification code. Please try again.";
         setRegisterError(message);

@@ -144,6 +144,27 @@ app.use((req, res) => {
 // Global Error Handler
 app.use((err, req, res, _next) => {
   console.error(err.stack);
+
+  // MongoDB buffering timeout — happens when Atlas free-tier cluster is waking up
+  const isMongoBufferingTimeout =
+    err.message && (
+      err.message.includes('buffering timed out') ||
+      err.message.includes('buffering timeout') ||
+      err.name === 'MongooseError' ||
+      err.name === 'MongoNetworkError' ||
+      err.name === 'MongoServerSelectionError'
+    );
+
+  if (isMongoBufferingTimeout) {
+    return res.status(503).json({
+      success: false,
+      error: {
+        code: 'DB_UNAVAILABLE',
+        message: 'The database is waking up (this takes a few seconds on a free tier). Please wait a moment and try again.'
+      }
+    });
+  }
+
   res.status(err.status || 500).json({
     success: false,
     error: {

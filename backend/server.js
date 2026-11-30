@@ -30,30 +30,41 @@ server.on('error', (err) => {
 // Resilient background database connection and auto-seeding
 (async () => {
   try {
-    const conn = await connectDB();
+    await connectDB();
     
-    if (conn && require('mongoose').connection.readyState === 1) {
-      // Ensure demo accounts are verified in MongoDB so users can immediately log in
-      const User = require('./src/models/User');
-      await User.updateMany(
-        { email: { $in: ['admin@city.gov', 'operator@city.gov'] } },
-        { $set: { emailVerified: true, emailVerifiedAt: new Date() } }
-      );
+    // Ensure demo accounts are verified so users can immediately log in
+    const User = require('./src/models/User');
+    await User.updateMany(
+      { email: { $in: ['admin@city.gov', 'operator@city.gov'] } },
+      { $set: { emailVerified: true, emailVerifiedAt: new Date() } }
+    );
 
-      // Check if database needs seeding
-      const Complaint = require('./src/models/Complaint');
-      const complaintCount = await Complaint.countDocuments();
-      if (complaintCount === 0) {
-        console.log('ℹ️ Database is empty, auto-seeding initial complaints and clusters...');
-        const seedDatabase = require('./src/seed/seed');
-        await seedDatabase({ disconnect: false });
-      }
-    } else {
-      console.log('ℹ️ Running in resilient fallback mode (Zero downtime). In-memory demo data and user store active.');
+    // Check if database needs seeding
+    const Complaint = require('./src/models/Complaint');
+    const complaintCount = await Complaint.countDocuments();
+    if (complaintCount === 0) {
+      console.log('ℹ️ Database is empty, auto-seeding initial complaints and clusters...');
+      const seedDatabase = require('./src/seed/seed');
+      await seedDatabase({ disconnect: false });
     }
+
+    // Keep MongoDB Atlas connection warm — ping every 4 minutes to prevent
+    // the free-tier cluster from going idle (idle timeout is ~5 minutes).
+    setInterval(async () => {
+      try {
+        const mongoose = require('mongoose');
+        if (mongoose.connection.readyState === 1) {
+          await mongoose.connection.db.command({ ping: 1 });
+          console.log('💓 MongoDB keep-alive ping OK');
+        }
+      } catch (pingErr) {
+        console.warn('⚠️ MongoDB keep-alive ping failed:', pingErr.message);
+      }
+    }, 4 * 60 * 1000); // every 4 minutes
+
   } catch (err) {
-    console.warn('⚠️ MongoDB startup check note:', err.message);
-    console.log('🔄 The server will continue running in resilient mode and auto-reconnect in background.');
+    console.error('⚠️ Database connection could not be established at startup:', err.message);
+    console.log('🔄 The server will continue running and retry connection on demand.');
   }
 })();
 
