@@ -78,23 +78,9 @@ export function LoginPage({ defaultMode = 'login' }) {
   // 6-digit OTP verification state
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
   const [pendingEmail, setPendingEmail] = useState('');
-  const [devOtpCode, setDevOtpCode] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resendLoading, setResendLoading] = useState(false);
   const otpInputRefs = useRef([]);
-
-  // Auto-fill OTP helper
-  const handleAutoFillOtp = (code) => {
-    if (!code) return;
-    const digits = String(code).trim().slice(0, 6).split('');
-    const newDigits = [...otpDigits];
-    digits.forEach((d, i) => { if (i < 6) newDigits[i] = d; });
-    setOtpDigits(newDigits);
-    setErrorMessage('');
-    setTimeout(() => {
-      otpInputRefs.current[Math.min(digits.length, 5)]?.focus();
-    }, 50);
-  };
 
   // Quick Demo Login helper
   const handleQuickDemoLogin = async (demoEmail, demoPassword) => {
@@ -374,16 +360,8 @@ export function LoginPage({ defaultMode = 'login' }) {
       if (code === 'EMAIL_NOT_VERIFIED' || err.response?.data?.requiresVerification) {
         const cleanEmail = formData.email.trim();
         setPendingEmail(cleanEmail);
-        const devOtp = err.response?.data?.devOtp;
-        if (devOtp) {
-          setDevOtpCode(String(devOtp));
-        }
         setMode('verify');
-        setSuccessMessage(
-          devOtp
-            ? `Please verify your email. Verification code: ${devOtp}`
-            : `Please enter the 6-digit verification code sent to ${cleanEmail}.`
-        );
+        setSuccessMessage(`Please enter the 6-digit verification code sent to ${cleanEmail}.`);
         setErrorMessage('');
         setTimeout(() => {
           otpInputRefs.current[0]?.focus();
@@ -440,10 +418,6 @@ export function LoginPage({ defaultMode = 'login' }) {
       if (res.data?.success) {
         setPendingEmail(cleanEmail);
         setOtpDigits(['', '', '', '', '', '']);
-        const devOtp = res.data.devOtp;
-        if (devOtp) {
-          setDevOtpCode(String(devOtp));
-        }
         // Use the cooldown from the server response (defaults to 60s if not provided)
         const secs = res.data.cooldownSeconds ?? 60;
         setResendCooldown(secs);
@@ -458,10 +432,6 @@ export function LoginPage({ defaultMode = 'login' }) {
       const errData = err.response?.data?.error;
       const code = errData?.code;
       const cleanEmail = formData.email.trim();
-      const devOtp = err.response?.data?.devOtp;
-      if (devOtp) {
-        setDevOtpCode(String(devOtp));
-      }
 
       if (code === 'COOLDOWN' || err.response?.data?.requiresVerification) {
         setPendingEmail(cleanEmail);
@@ -607,27 +577,15 @@ export function LoginPage({ defaultMode = 'login' }) {
     try {
       const res = await authApi.resendVerificationCode(pendingEmail);
       if (res.data?.success) {
-        const devOtp = res.data.devOtp;
-        if (devOtp) {
-          setDevOtpCode(String(devOtp));
-        }
         // Use backend-supplied cooldown (or 60s default)
         const secs = res.data.cooldownSeconds ?? 60;
         setResendCooldown(secs);
-        setSuccessMessage(
-          devOtp
-            ? `New verification code: ${devOtp}`
-            : 'A new verification code has been sent. Check your inbox (and Spam folder).'
-        );
+        setSuccessMessage('A new verification code has been sent. Check your inbox (and Spam folder).');
         setOtpDigits(['', '', '', '', '', '']);
         otpInputRefs.current[0]?.focus();
       }
     } catch (err) {
       const errData = err.response?.data?.error;
-      const devOtp = err.response?.data?.devOtp;
-      if (devOtp) {
-        setDevOtpCode(String(devOtp));
-      }
       // If backend says cooldown is still active, parse remaining seconds
       if (errData?.code === 'COOLDOWN' && err.response?.data?.cooldownSeconds) {
         setResendCooldown(err.response.data.cooldownSeconds);
@@ -926,23 +884,6 @@ export function LoginPage({ defaultMode = 'login' }) {
         {mode === 'verify' && (
           <form onSubmit={handleVerifySubmit} className="space-y-5">
             <div>
-              {/* Dev Mode OTP auto-fill banner */}
-              {devOtpCode && (
-                <div className="mb-4 p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs flex items-center justify-between shadow-xs">
-                  <div className="flex items-center gap-2">
-                    <KeyRound size={16} className="text-indigo-400 shrink-0" />
-                    <span>Dev Code: <strong className="font-mono text-white tracking-widest text-sm">{devOtpCode}</strong></span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleAutoFillOtp(devOtpCode)}
-                    className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold transition-all shadow-xs cursor-pointer"
-                  >
-                    Auto-Fill
-                  </button>
-                </div>
-              )}
-
               <label className="block text-center text-xs font-semibold text-[#CBD5E1] mb-3">
                 Enter the 6-digit verification code:
               </label>

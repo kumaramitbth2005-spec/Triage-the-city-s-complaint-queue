@@ -18,54 +18,16 @@ const crypto = require('crypto');
 const axios = require('axios');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
 const User = require('../models/User');
 const UserSettings = require('../models/UserSettings');
 const Activity = require('../models/Activity');
 const { createNotification } = require('../services/notificationService');
 const { sendVerificationOtp, maskEmail } = require('../services/emailService');
-const resilientStore = require('../services/resilientStore');
 
 const JWT_SECRET = () => process.env.JWT_SECRET || 'supersecretjwtkey_change_in_production';
 const OTP_EXPIRY_MINUTES = () => parseInt(process.env.OTP_EXPIRY_MINUTES || '10', 10);
 const OTP_RESEND_COOLDOWN_SECONDS = () => parseInt(process.env.OTP_RESEND_COOLDOWN_SECONDS || '60', 10);
 const MAX_OTP_ATTEMPTS = 5;
-
-// Resilient DB helpers: never wait more than 2s and fall back immediately to resilientStore
-const findUserSafe = async (query) => {
-  if (mongoose.connection.readyState === 1) {
-    try {
-      const user = await Promise.race([
-        User.findOne(query),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 2000))
-      ]);
-      if (user) return user;
-    } catch (err) {
-      console.warn('⚠️ Mongoose findUser failed/timed out, using resilient fallback:', err.message);
-    }
-  }
-  return resilientStore.findUser(query);
-};
-
-const createUserSafe = async (data) => {
-  let user = null;
-  if (mongoose.connection.readyState === 1) {
-    try {
-      user = await Promise.race([
-        User.create(data),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), 2000))
-      ]);
-    } catch (err) {
-      console.warn('⚠️ Mongoose createUser failed/timed out, using resilient fallback:', err.message);
-    }
-  }
-  if (!user) {
-    user = resilientStore.createUser(data);
-  } else {
-    try { resilientStore.createUser({ ...data, _id: user._id }); } catch (e) {}
-  }
-  return user;
-};
 
 // Generate JWT token
 const generateToken = (id) => {
@@ -138,7 +100,6 @@ exports.sendVerificationCode = async (req, res, next) => {
 
     // Dispatch email — only report success after the provider accepts it
     let emailResult;
-    let devOtp;
     try {
       emailResult = await sendVerificationOtp({
         to: cleanEmail,
@@ -148,28 +109,20 @@ exports.sendVerificationCode = async (req, res, next) => {
       });
     } catch (emailErr) {
       console.error('Email dispatch error:', emailErr.message);
-      if (process.env.NODE_ENV !== 'production') {
-        console.warn(`⚠️ Continuing with dev/console OTP for ${cleanEmail}`);
-        devOtp = otp;
-      } else {
-        return res.status(503).json({
-          success: false,
-          error: { code: 'EMAIL_SERVICE_ERROR', message: getEmailErrorMessage(emailErr) }
-        });
-      }
+      return res.status(503).json({
+        success: false,
+        error: { code: 'EMAIL_SERVICE_ERROR', message: getEmailErrorMessage(emailErr) }
+      });
     }
 
-    console.log(`📨 Verification code dispatched to ${maskEmail(cleanEmail)} via ${emailResult?.provider || 'local-dev'}`);
+    console.log(`📨 Verification code dispatched to ${maskEmail(cleanEmail)} via ${emailResult?.provider || 'smtp'}`);
 
     return res.status(200).json({
       success: true,
       requiresVerification: true,
       email: cleanEmail,
-      devOtp: process.env.NODE_ENV !== 'production' ? otp : undefined,
       cooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS(),
-      message: devOtp 
-        ? `Verification code generated. In development mode, check your server console or enter: ${otp}`
-        : 'A 6-digit verification code has been sent to your email.'
+      message: 'A 6-digit verification code has been sent to your email.'
     });
 
   } catch (err) {
@@ -195,8 +148,8 @@ exports.register = async (req, res, next) => {
 
     const cleanEmail = email.toLowerCase().trim();
 
-    // Check if user already exists (safe & resilient)
-    const existing = await findUserSafe({ email: cleanEmail });
+    // Check if user already exists
+    const existing = await User.findOne({ email: cleanEmail });
     if (existing) {
       if (existing.emailVerified) {
         return res.status(400).json({
@@ -238,7 +191,6 @@ exports.register = async (req, res, next) => {
         success: true,
         requiresVerification: true,
         email: cleanEmail,
-        devOtp: process.env.NODE_ENV !== 'production' ? otp : undefined,
         cooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS(),
         message: 'A new verification code has been sent to your email.'
       };
@@ -256,8 +208,8 @@ exports.register = async (req, res, next) => {
     const otp = generateSecureOtp();
     const otpHash = await bcrypt.hash(otp, 8);
 
-    // Create user in UNVERIFIED state (safe & resilient)
-    const user = await createUserSafe({
+    // Create user in UNVERIFIED state — instant DB write
+    const user = await User.create({
       name: name.trim(),
       email: cleanEmail,
       passwordHash,
@@ -271,15 +223,13 @@ exports.register = async (req, res, next) => {
       verificationLastSentAt: new Date()
     });
 
-    // Create default UserSettings (if DB is connected)
-    if (mongoose.connection.readyState === 1) {
-      UserSettings.create({
-        userId: user._id,
-        language: 'en',
-        theme: 'light',
-        compactMode: false
-      }).catch(e => console.warn('UserSettings create error:', e.message));
-    }
+    // Create default UserSettings (async, non-blocking)
+    UserSettings.create({
+      userId: user._id,
+      language: 'en',
+      theme: 'light',
+      compactMode: false
+    }).catch(e => console.warn('UserSettings create error:', e.message));
 
     // ── FIRE-AND-FORGET email (never block registration response) ────────────
     // Respond to user IMMEDIATELY, then send email in background
@@ -287,7 +237,6 @@ exports.register = async (req, res, next) => {
       success: true,
       requiresVerification: true,
       email: cleanEmail,
-      devOtp: process.env.NODE_ENV !== 'production' ? otp : undefined,
       cooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS(),
       message: 'Account created! Please check your email for the 6-digit verification code.'
     });
@@ -302,9 +251,6 @@ exports.register = async (req, res, next) => {
       console.log(`📨 OTP sent to ${maskEmail(cleanEmail)} via ${result?.provider || 'smtp'}`);
     }).catch(emailErr => {
       console.error('📧 Background email error (account still created):', emailErr.message);
-      if (process.env.NODE_ENV !== 'production') {
-        console.warn(`⚠️ Dev OTP for ${cleanEmail}: ${otp}`);
-      }
     });
 
   } catch (err) {
@@ -333,7 +279,7 @@ exports.verifyEmail = async (req, res, next) => {
     }
 
     const cleanEmail = email.toLowerCase().trim();
-    const user = await findUserSafe({ email: cleanEmail });
+    const user = await User.findOne({ email: cleanEmail });
 
     if (!user) {
       return res.status(404).json({
@@ -420,21 +366,21 @@ exports.verifyEmail = async (req, res, next) => {
     user.lastLogin = new Date();
     await user.save();
 
-    // Log Activity (non-blocking)
-    Activity.create({
+    // Log Activity
+    await Activity.create({
       userId: user._id,
       action: 'LOGIN',
       details: { method: 'email_verified' }
-    }).catch(() => {});
+    });
 
-    // Create system notification (non-blocking)
-    createNotification({
+    // Create system notification
+    await createNotification({
       userId: user._id,
       type: 'SYSTEM',
       title: 'Email Verified',
       message: 'Your email address was successfully verified. Your account is now fully active.',
       route: '/dashboard/settings/profile'
-    }).catch(() => {});
+    });
 
     const token = generateToken(user._id);
 
@@ -477,7 +423,7 @@ exports.resendVerification = async (req, res, next) => {
     }
 
     const cleanEmail = email.toLowerCase().trim();
-    const user = await findUserSafe({ email: cleanEmail });
+    const user = await User.findOne({ email: cleanEmail });
 
     if (!user) {
       // Return safe success message to prevent user enumeration
@@ -516,7 +462,6 @@ exports.resendVerification = async (req, res, next) => {
     await user.save();
 
     let emailResult;
-    let devOtp;
     try {
       emailResult = await sendVerificationOtp({
         to: cleanEmail,
@@ -526,28 +471,20 @@ exports.resendVerification = async (req, res, next) => {
       });
     } catch (emailErr) {
       console.error('Email resend error:', emailErr.message);
-      if (process.env.NODE_ENV !== 'production') {
-        console.warn(`⚠️ Dev fallback on resend: OTP for ${cleanEmail} is ${otp}`);
-        devOtp = otp;
-      } else {
-        return res.status(503).json({
-          success: false,
-          error: { code: 'EMAIL_SERVICE_ERROR', message: getEmailErrorMessage(emailErr) }
-        });
-      }
+      return res.status(503).json({
+        success: false,
+        error: { code: 'EMAIL_SERVICE_ERROR', message: getEmailErrorMessage(emailErr) }
+      });
     }
 
-    console.log(`🔄 New OTP resent to ${maskEmail(cleanEmail)} via ${emailResult?.provider || 'local-dev'}`);
+    console.log(`🔄 New OTP resent to ${maskEmail(cleanEmail)} via ${emailResult?.provider || 'smtp'}`);
 
     res.json({
       success: true,
       requiresVerification: true,
       email: cleanEmail,
-      devOtp: process.env.NODE_ENV !== 'production' ? otp : undefined,
       cooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS(),
-      message: devOtp
-        ? `A new verification code was generated: ${otp} (Check server console or enter code).`
-        : 'A new verification code has been sent to your email.'
+      message: 'A new verification code has been sent to your email.'
     });
 
   } catch (err) {
@@ -568,7 +505,7 @@ exports.login = async (req, res, next) => {
     }
 
     const cleanEmail = email.toLowerCase().trim();
-    const user = await findUserSafe({ email: cleanEmail });
+    const user = await User.findOne({ email: cleanEmail });
 
     if (!user) {
       return res.status(401).json({
@@ -595,7 +532,6 @@ exports.login = async (req, res, next) => {
       user.verificationLastSentAt = new Date();
       await user.save();
 
-      let devOtp;
       try {
         await sendVerificationOtp({
           to: cleanEmail,
@@ -605,23 +541,17 @@ exports.login = async (req, res, next) => {
         });
       } catch (e) {
         console.warn(`⚠️ Could not send verification email on login: ${e.message}`);
-        if (process.env.NODE_ENV !== 'production') {
-          devOtp = otp;
-        }
       }
 
       return res.status(403).json({
         success: false,
         error: { 
           code: 'EMAIL_NOT_VERIFIED', 
-          message: devOtp 
-            ? `Please verify your email before signing in. Verification code: ${otp}` 
-            : 'Please verify your email before signing in. A 6-digit verification code has been sent to your email.' 
+          message: 'Please verify your email before signing in. A 6-digit verification code has been sent to your email.' 
         },
         requiresVerification: true,
         email: cleanEmail,
-        cooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS(),
-        devOtp: process.env.NODE_ENV !== 'production' ? otp : undefined
+        cooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS()
       });
     }
 
@@ -629,7 +559,7 @@ exports.login = async (req, res, next) => {
     await user.save();
 
     const token = generateToken(user._id);
-    Activity.create({ userId: user._id, action: 'LOGIN', details: { method: 'login' } }).catch(() => {});
+    await Activity.create({ userId: user._id, action: 'LOGIN', details: { method: 'login' } });
 
     res.json({
       success: true,
@@ -814,8 +744,8 @@ exports.googleAuth = async (req, res, next) => {
 
     const cleanEmail = email.toLowerCase().trim();
 
-    // Find existing user by googleId or verified email (safe & resilient)
-    let user = await findUserSafe({ 
+    // Find existing user by googleId or verified email
+    let user = await User.findOne({ 
       $or: [
         { googleId: sub },
         { email: cleanEmail }
@@ -836,7 +766,7 @@ exports.googleAuth = async (req, res, next) => {
       user.lastLogin = Date.now();
       await user.save();
     } else {
-      user = await createUserSafe({
+      user = await User.create({
         name: name || cleanEmail.split('@')[0],
         username: (cleanEmail.split('@')[0] + '_' + sub.slice(-4)).toLowerCase(),
         email: cleanEmail,
@@ -850,16 +780,16 @@ exports.googleAuth = async (req, res, next) => {
         theme: 'dark'
       });
 
-      UserSettings.create({
+      await UserSettings.create({
         userId: user._id,
         language: 'en',
         theme: 'dark',
         compactMode: false
-      }).catch(() => {});
+      });
     }
 
     const appToken = generateToken(user._id);
-    Activity.create({ userId: user._id, action: 'LOGIN', details: { method: 'google_oauth' } }).catch(() => {});
+    await Activity.create({ userId: user._id, action: 'LOGIN', details: { method: 'google_oauth' } });
 
     res.json({
       success: true,
@@ -938,7 +868,7 @@ exports.facebookAuth = async (req, res, next) => {
       ? email.toLowerCase().trim() 
       : `fb_${fbId}@facebook.user.local`;
 
-    let user = await findUserSafe({
+    let user = await User.findOne({
       $or: [
         { facebookId: fbId },
         ...(email ? [{ email: cleanEmail }] : [])
@@ -959,7 +889,7 @@ exports.facebookAuth = async (req, res, next) => {
       user.lastLogin = Date.now();
       await user.save();
     } else {
-      user = await createUserSafe({
+      user = await User.create({
         name: name || 'Facebook User',
         username: ('fb_' + fbId.slice(-6)).toLowerCase(),
         email: cleanEmail,
@@ -973,16 +903,16 @@ exports.facebookAuth = async (req, res, next) => {
         theme: 'dark'
       });
 
-      UserSettings.create({
+      await UserSettings.create({
         userId: user._id,
         language: 'en',
         theme: 'dark',
         compactMode: false
-      }).catch(() => {});
+      });
     }
 
     const appToken = generateToken(user._id);
-    Activity.create({ userId: user._id, action: 'LOGIN', details: { method: 'facebook_oauth' } }).catch(() => {});
+    await Activity.create({ userId: user._id, action: 'LOGIN', details: { method: 'facebook_oauth' } });
 
     res.json({
       success: true,

@@ -386,8 +386,7 @@ const sendVerificationOtp = async ({ to, otp, expiryMinutes = 10, name }) => {
 
   console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   console.log(`🔐 [VERIFICATION OTP DISPATCH]`);
-  console.log(`📧 Recipient : ${cleanRecipient}`);
-  console.log(`👉 OTP Code  : ${otp}`);
+  console.log(`📧 Recipient : ${maskEmail(cleanRecipient)}`);
   console.log(`⏱️  Valid for : ${expiryMinutes} minutes`);
   console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
